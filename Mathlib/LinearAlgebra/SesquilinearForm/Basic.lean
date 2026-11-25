@@ -521,26 +521,24 @@ variable {S₁ S₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁] [Se
   [AddCommMonoid M₂] [Module R₂ M₂]
   {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂}
 
-/-- A bilinear map is called left-separating if
-the only element that is left-orthogonal to every other element is `0`; i.e.,
-for every nonzero `x` in `M₁`, there exists `y` in `M₂` with `B x y ≠ 0`. -/
+/-- A bilinear map is called left-separating if it separates points on the left; i.e.,
+for every `x₁ ≠ x₂` in `M₁`, there exists `y` in `M₂` with `B x₁ y ≠ B x₂ y`. -/
 def SeparatingLeft (B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M) : Prop :=
-  ∀ x : M₁, (∀ y : M₂, B x y = 0) → x = 0
+  ∀ x₁ x₂ : M₁, (∀ y : M₂, B x₁ y = B x₂ y) → x₁ = x₂
 
 variable (M₁ M₂ I₁ I₂) in
 /-- In a non-trivial module, zero is not non-degenerate. -/
 theorem not_separatingLeft_zero [Nontrivial M₁] : ¬(0 : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M).SeparatingLeft :=
   let ⟨m, hm⟩ := exists_ne (0 : M₁)
-  fun h ↦ hm (h m fun _n ↦ rfl)
+  fun h ↦ hm (h m 0 fun _n ↦ rfl)
 
 theorem SeparatingLeft.ne_zero [Nontrivial M₁] {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
     (h : B.SeparatingLeft) : B ≠ 0 := fun h0 ↦ not_separatingLeft_zero M₁ M₂ I₁ I₂ <| h0 ▸ h
 
-/-- A bilinear map is called right-separating if
-the only element that is right-orthogonal to every other element is `0`; i.e.,
-for every nonzero `y` in `M₂`, there exists `x` in `M₁` with `B x y ≠ 0`. -/
+/-- A bilinear map is called right-separating if it separates points on the right; i.e.,
+for every `y₁ ≠ y₂` in `M₂`, there exists `x` in `M₁` with `B x y₁ ≠ B x y₂`. -/
 def SeparatingRight (B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M) : Prop :=
-  ∀ y : M₂, (∀ x : M₁, B x y = 0) → y = 0
+  ∀ y₁ y₂ : M₂, (∀ x : M₁, B x y₁ = B x y₂) → y₁ = y₂
 
 /-- A bilinear map is called non-degenerate if it is left-separating and right-separating. -/
 def Nondegenerate (B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M) : Prop :=
@@ -556,13 +554,10 @@ variable {B : Mₗ₁ →ₗ[R] Mₗ₂ →ₗ[R] M} (e₁ : Mₗ₁ ≃ₗ[R] M
 
 theorem SeparatingLeft.congr (h : B.SeparatingLeft) :
     (e₁.arrowCongr (e₂.arrowCongr (LinearEquiv.refl R M)) B).SeparatingLeft := by
-  intro x hx
-  rw [← e₁.symm.map_eq_zero_iff]
-  refine h (e₁.symm x) fun y ↦ ?_
-  specialize hx (e₂ y)
-  simp only [LinearEquiv.arrowCongr_apply, LinearEquiv.symm_apply_apply,
-    LinearEquiv.map_eq_zero_iff] at hx
-  exact hx
+  intro x₁ x₂ hx
+  rw [← e₁.symm.injective.eq_iff]
+  refine h (e₁.symm x₁) (e₁.symm x₂) fun y ↦ ?_
+  simpa using hx (e₂ y)
 
 theorem SeparatingRight.congr (h : B.SeparatingRight) :
     (e₁.arrowCongr (e₂.arrowCongr (LinearEquiv.refl R M)) B).SeparatingRight :=
@@ -599,7 +594,7 @@ variable {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
 attribute [local instance] SMulCommClass.symm in
 @[simp]
 theorem flip_separatingRight : B.flip.SeparatingRight ↔ B.SeparatingLeft :=
-  ⟨fun hB x hy ↦ hB x hy, fun hB x hy ↦ hB x hy⟩
+  Iff.rfl
 
 attribute [local instance] SMulCommClass.symm in
 @[simp]
@@ -611,35 +606,28 @@ attribute [local instance] SMulCommClass.symm in
 theorem flip_nondegenerate : B.flip.Nondegenerate ↔ B.Nondegenerate :=
   Iff.trans and_comm (and_congr flip_separatingRight flip_separatingLeft)
 
-theorem separatingLeft_iff_linear_nontrivial : B.SeparatingLeft ↔ ∀ x : M₁, B x = 0 → x = 0 := by
-  constructor <;> intro h x hB
-  · simpa only [hB, LinearMap.zero_apply, eq_self_iff_true, forall_const] using h x
-  have h' : B x = 0 := by
-    ext
-    rw [LinearMap.zero_apply]
-    exact hB _
-  exact h x h'
+theorem separatingLeft_iff_injective : B.SeparatingLeft ↔ Function.Injective B :=
+  ⟨fun h x₁ x₂ hB ↦ h x₁ x₂ fun y ↦ congr($hB y), fun h _ _ hB ↦ h (LinearMap.ext hB)⟩
 
-theorem separatingRight_iff_linear_flip_nontrivial :
-    B.SeparatingRight ↔ ∀ y : M₂, B.flip y = 0 → y = 0 := by
+theorem separatingRight_iff_flip_injective : B.SeparatingRight ↔ Function.Injective B.flip := by
   have := SMulCommClass.symm
-  rw [← flip_separatingLeft, separatingLeft_iff_linear_nontrivial]
+  rw [← flip_separatingLeft, separatingLeft_iff_injective]
 
-/-- A bilinear map is left-separating if and only if it has a trivial kernel. -/
-theorem separatingLeft_iff_ker_eq_bot : B.SeparatingLeft ↔ LinearMap.ker B = ⊥ :=
-  Iff.trans separatingLeft_iff_linear_nontrivial LinearMap.ker_eq_bot'.symm
+alias ⟨SeparatingLeft.injective, _⟩ := separatingLeft_iff_injective
+alias ⟨SeparatingRight.flip_injective, _⟩ := separatingRight_iff_flip_injective
+
+theorem SeparatingLeft.ker_eq_bot (h : B.SeparatingLeft) : LinearMap.ker B = ⊥ :=
+  LinearMap.ker_eq_bot_of_injective h.injective
 
 attribute [local instance] SMulCommClass.symm in
-/-- A bilinear map is right-separating if and only if its flip has a trivial kernel. -/
-theorem separatingRight_iff_flip_ker_eq_bot :
-    B.SeparatingRight ↔ LinearMap.ker B.flip = ⊥ := by
-  rw [← flip_separatingLeft, separatingLeft_iff_ker_eq_bot]
+theorem SeparatingRight.flip_ker_eq_bot (h : B.SeparatingRight) : LinearMap.ker B.flip = ⊥ :=
+  LinearMap.ker_eq_bot_of_injective h.flip_injective
 
 omit [SMulCommClass S₂ S₁ M] in
 /-- The identity pairing is left-separating. -/
 protected theorem SeparatingLeft.id [SMulCommClass S₁ S₂ M] :
     SeparatingLeft (.id : (M₁ →ₛₗ[I₁] M) →ₗ[S₂] M₁ →ₛₗ[I₁] M) :=
-  separatingLeft_iff_ker_eq_bot.mpr ker_id
+  separatingLeft_iff_injective.mpr Function.injective_id
 
 alias id_separatingLeft := SeparatingLeft.id
 
@@ -651,6 +639,46 @@ protected theorem SeparatingRight.eval [CommSemiring R] [Module R M] :
 alias eval_separatingRight := SeparatingRight.eval
 
 end SMulCommClass
+
+section AddCommGroup
+
+variable {S₁ S₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁] [Semiring R₂]
+  [AddCommGroup M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommGroup M₁] [Module R₁ M₁]
+  [AddCommMonoid M₂] [Module R₂ M₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+/-- A bilinear map is left-separating if and only if it has a trivial kernel. -/
+theorem separatingLeft_iff_ker_eq_bot : B.SeparatingLeft ↔ LinearMap.ker B = ⊥ := by
+  rw [separatingLeft_iff_injective, LinearMap.ker_eq_bot']
+  exact ⟨fun h x hx ↦ h (hx.trans (map_zero B).symm),
+    fun h x₁ x₂ hx ↦ sub_eq_zero.mp <| h _ <| by rw [map_sub, hx, sub_self]⟩
+
+theorem separatingLeft_iff_linear_nontrivial : B.SeparatingLeft ↔ ∀ x : M₁, B x = 0 → x = 0 :=
+  separatingLeft_iff_ker_eq_bot.trans LinearMap.ker_eq_bot'
+
+end AddCommGroup
+
+section AddCommGroupRight
+
+variable {S₁ S₂ : Type*} [Semiring S₁] [Semiring S₂] [Semiring R₁] [Semiring R₂]
+  [AddCommGroup M] [Module S₁ M] [Module S₂ M] [SMulCommClass S₂ S₁ M]
+  [AddCommMonoid M₁] [Module R₁ M₁]
+  [AddCommGroup M₂] [Module R₂ M₂]
+  {I₁ : R₁ →+* S₁} {I₂ : R₂ →+* S₂} {B : M₁ →ₛₗ[I₁] M₂ →ₛₗ[I₂] M}
+
+attribute [local instance] SMulCommClass.symm in
+/-- A bilinear map is right-separating if and only if its flip has a trivial kernel. -/
+theorem separatingRight_iff_flip_ker_eq_bot :
+    B.SeparatingRight ↔ LinearMap.ker B.flip = ⊥ := by
+  rw [← flip_separatingLeft, separatingLeft_iff_ker_eq_bot]
+
+theorem separatingRight_iff_linear_flip_nontrivial :
+    B.SeparatingRight ↔ ∀ y : M₂, B.flip y = 0 → y = 0 := by
+  have := SMulCommClass.symm
+  rw [← flip_separatingLeft, separatingLeft_iff_linear_nontrivial]
+
+end AddCommGroupRight
 
 section CommRing
 
@@ -674,7 +702,7 @@ lemma disjoint_ker_of_nondegenerate_restrict {B : M →ₗ[R] M →ₗ[R] M₁} 
   refine Submodule.disjoint_def.mpr fun x hx hx' ↦ ?_
   let x' : W := ⟨x, hx⟩
   suffices x' = 0 by simpa [x']
-  apply hW.1 x'
+  apply hW.1 x' 0
   simp_rw [Subtype.forall, domRestrict₁₂_apply]
   intro y hy
   rw [mem_ker] at hx'
@@ -684,10 +712,11 @@ lemma IsSymm.nondegenerate_restrict_of_isCompl_ker {B : M →ₗ[R] M →ₗ[R] 
     {W : Submodule R M} (hW : IsCompl W (LinearMap.ker B)) :
     (B.domRestrict₁₂ W W).Nondegenerate := by
   have hB' : (B.domRestrict₁₂ W W).IsRefl := fun x y ↦ hB.isRefl (W.subtype x) (W.subtype y)
-  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft hB']
+  rw [LinearMap.IsRefl.nondegenerate_iff_separatingLeft hB', separatingLeft_iff_ker_eq_bot,
+    ker_eq_bot']
   intro ⟨x, hx⟩ hx'
   simp only [Submodule.mk_eq_zero]
-  replace hx' : ∀ y ∈ W, B x y = 0 := by simpa [Subtype.forall] using! hx'
+  replace hx' : ∀ y ∈ W, B x y = 0 := by simpa [LinearMap.ext_iff, domRestrict₁₂_apply] using hx'
   replace hx' : x ∈ W ⊓ ker B := by
     refine ⟨hx, ?_⟩
     ext y
@@ -710,9 +739,10 @@ theorem IsOrthoᵢ.not_isOrtho_basis_self_of_separatingLeft [Nontrivial R]
     {v : Basis n R M} (h : B.IsOrthoᵢ v) (hB : B.SeparatingLeft)
     (i : n) : B (v i) (v i) ≠ 0 := by
   intro ho
-  refine v.ne_zero i (hB (v i) fun m ↦ ?_)
+  refine v.ne_zero i (hB (v i) 0 fun m ↦ ?_)
   obtain ⟨vi, rfl⟩ := v.repr.symm.surjective m
-  rw [Basis.repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  rw [Basis.repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_zero,
+    LinearMap.zero_apply]
   apply Finset.sum_eq_zero
   rintro j -
   rw [map_smulₛₗ]
@@ -729,22 +759,28 @@ theorem IsOrthoᵢ.not_isOrtho_basis_self_of_separatingRight [Nontrivial R]
   rw [isOrthoᵢ_flip] at h
   exact h.not_isOrtho_basis_self_of_separatingLeft (flip_separatingLeft.mpr hB) i
 
-variable [IsDomain R] [IsTorsionFree R M₁]
+end IsOrthoᵢ
+
+section IsOrthoᵢRing
+
+variable {R M M₁ : Type*} [CommRing R] [AddCommGroup M] [AddCommGroup M₁]
+    [Module R M] [Module R M₁] [IsDomain R] [IsTorsionFree R M₁]
 
 /-- Given an orthogonal basis with respect to a bilinear map, the bilinear map is left-separating if
 the basis has no elements which are self-orthogonal. -/
 theorem IsOrthoᵢ.separatingLeft_of_not_isOrtho_basis_self {B : M →ₗ[R] M →ₗ[R] M₁} (v : Basis n R M)
     (hO : B.IsOrthoᵢ v) (h : ∀ i, B (v i) (v i) ≠ 0) : B.SeparatingLeft := by
+  rw [separatingLeft_iff_linear_nontrivial]
   intro m hB
   obtain ⟨vi, rfl⟩ := v.repr.symm.surjective m
   rw [LinearEquiv.map_eq_zero_iff]
   ext i
   rw [Finsupp.zero_apply]
-  specialize hB (v i)
+  have hBi : B (v.repr.symm vi) (v i) = 0 := by rw [hB, LinearMap.zero_apply]
   simp_rw [Basis.repr_symm_apply, Finsupp.linearCombination_apply, Finsupp.sum, map_sum₂,
-           map_smulₛₗ₂] at hB
-  rw [Finset.sum_eq_single i] at hB
-  · cases smul_eq_zero.mp hB
+           map_smulₛₗ₂] at hBi
+  rw [Finset.sum_eq_single i] at hBi
+  · cases smul_eq_zero.mp hBi
     · assumption
     · specialize h i
       contradiction
@@ -771,7 +807,7 @@ theorem IsOrthoᵢ.nondegenerate_of_not_isOrtho_basis_self {B : M →ₗ[R] M �
   ⟨IsOrthoᵢ.separatingLeft_of_not_isOrtho_basis_self v hO h,
     IsOrthoᵢ.separatingRight_iff_not_isOrtho_basis_self v hO h⟩
 
-end IsOrthoᵢ
+end IsOrthoᵢRing
 
 end Nondegenerate
 
@@ -856,10 +892,9 @@ lemma nondegenerate_restrict_iff_disjoint_ker (hs : ∀ x, 0 ≤ B x x) (hB : B.
     (B.domRestrict₁₂ W W).Nondegenerate ↔ Disjoint W (LinearMap.ker B) := by
   refine ⟨disjoint_ker_of_nondegenerate_restrict, fun hW ↦ ?_⟩
   have hB' : (B.domRestrict₁₂ W W).IsRefl := fun x y ↦ hB.isRefl (W.subtype x) (W.subtype y)
-  rw [IsRefl.nondegenerate_iff_separatingLeft hB']
+  rw [IsRefl.nondegenerate_iff_separatingLeft hB', separatingLeft_iff_linear_nontrivial]
   intro ⟨x, hx⟩ h
-  simp_rw [Subtype.forall, domRestrict₁₂_apply] at h
-  specialize h x hx
+  have h : B x x = 0 := by simpa [domRestrict₁₂_apply] using congr($h ⟨x, hx⟩)
   rw [B.apply_apply_same_eq_zero_iff hs hB] at h
   have key : x ∈ W ⊓ LinearMap.ker B := ⟨hx, h⟩
   simpa [hW.eq_bot] using key

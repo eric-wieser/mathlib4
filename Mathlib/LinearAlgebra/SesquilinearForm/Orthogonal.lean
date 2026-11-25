@@ -253,12 +253,12 @@ that is `Disjoint W (W.orthogonalBilin B)`. -/
 theorem nondegenerate_restrict_of_disjoint_orthogonal {B : M →ₗ[R] M →ₗ[R] M₁} (hB : B.IsRefl)
     {W : Submodule R M} (hW : Disjoint W (W.orthogonalBilin B)) :
     (B.domRestrict₁₂ W W).Nondegenerate := by
-  rw [(hB.domRestrict W).nondegenerate_iff_separatingLeft]
+  rw [(hB.domRestrict W).nondegenerate_iff_separatingLeft, separatingLeft_iff_linear_nontrivial]
   rintro ⟨x, hx⟩ b₁
   rw [Submodule.mk_eq_zero, ← Submodule.mem_bot R]
   refine hW.le_bot ⟨hx, fun y hy ↦ ?_⟩
-  specialize b₁ ⟨y, hy⟩
-  simp_rw [domRestrict₁₂_apply] at b₁
+  have b₁ := congr($b₁ ⟨y, hy⟩)
+  simp_rw [domRestrict₁₂_apply, LinearMap.zero_apply] at b₁
   exact hB.eq_zero b₁
 
 end CommRing

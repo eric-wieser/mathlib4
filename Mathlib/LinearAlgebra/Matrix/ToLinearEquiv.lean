@@ -215,7 +215,7 @@ theorem Nondegenerate.smul_iff [Finite n] {t : A} (h : t ≠ 0) :
     (t • M).Nondegenerate ↔ M.Nondegenerate := by
   have := Fintype.ofFinite
   rw [nondegenerate_def, nondegenerate_def]
-  simp [smul_mulVec, mul_eq_zero_iff_left h]
+  simp [smul_mulVec, h]
 
 end Nondegenerate
 

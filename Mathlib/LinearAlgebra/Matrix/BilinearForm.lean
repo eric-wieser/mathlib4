@@ -374,59 +374,59 @@ These are just aliases of lemmas about `Matrix.toLinearMap₂` specialized to th
 left and right spaces are the same.
 -/
 
-theorem _root_.Matrix.Nondegenerate.toBilin' {M : Matrix ι ι R₂} (h : M.Nondegenerate) :
+theorem _root_.Matrix.Nondegenerate.toBilin' {M : Matrix ι ι R₁} (h : M.Nondegenerate) :
     M.toBilin'.Nondegenerate :=
   h.toLinearMap₂'
 
 @[simp]
-theorem _root_.Matrix.nondegenerate_toBilin'_iff {M : Matrix ι ι R₂} :
+theorem _root_.Matrix.nondegenerate_toBilin'_iff {M : Matrix ι ι R₁} :
     M.toBilin'.Nondegenerate ↔ M.Nondegenerate :=
   Matrix.nondegenerate_toLinearMap₂'_iff
 
-theorem _root_.Matrix.Nondegenerate.toBilin {M : Matrix ι ι R₂} (h : M.Nondegenerate)
-    (b : Basis ι R₂ M₂) : (Matrix.toBilin b M).Nondegenerate :=
+theorem _root_.Matrix.Nondegenerate.toBilin {M : Matrix ι ι R₁} (h : M.Nondegenerate)
+    (b : Basis ι R₁ M₁) : (Matrix.toBilin b M).Nondegenerate :=
   h.toLinearMap₂ b b
 
 @[simp]
-theorem _root_.Matrix.nondegenerate_toBilin_iff {M : Matrix ι ι R₂} (b : Basis ι R₂ M₂) :
+theorem _root_.Matrix.nondegenerate_toBilin_iff {M : Matrix ι ι R₁} (b : Basis ι R₁ M₁) :
     (Matrix.toBilin b M).Nondegenerate ↔ M.Nondegenerate :=
   Matrix.nondegenerate_toLinearMap₂_iff b b
 
 
-theorem _root_.Matrix.SeparatingLeft.toBilin' {M : Matrix ι ι R₂} (h : M.SeparatingLeft) :
+theorem _root_.Matrix.SeparatingLeft.toBilin' {M : Matrix ι ι R₁} (h : M.SeparatingLeft) :
     M.toBilin'.SeparatingLeft :=
   h.toLinearMap₂'
 
 @[simp]
-theorem _root_.Matrix.separatingLeft_toBilin'_iff {M : Matrix ι ι R₂} :
+theorem _root_.Matrix.separatingLeft_toBilin'_iff {M : Matrix ι ι R₁} :
     M.toBilin'.SeparatingLeft ↔ M.SeparatingLeft :=
   Matrix.separatingLeft_toLinearMap₂'_iff
 
-theorem _root_.Matrix.SeparatingLeft.toBilin {M : Matrix ι ι R₂} (h : M.SeparatingLeft)
-    (b : Basis ι R₂ M₂) : (Matrix.toBilin b M).SeparatingLeft :=
+theorem _root_.Matrix.SeparatingLeft.toBilin {M : Matrix ι ι R₁} (h : M.SeparatingLeft)
+    (b : Basis ι R₁ M₁) : (Matrix.toBilin b M).SeparatingLeft :=
   h.toLinearMap₂ b b
 
 @[simp]
-theorem _root_.Matrix.separatingLeft_toBilin_iff {M : Matrix ι ι R₂} (b : Basis ι R₂ M₂) :
+theorem _root_.Matrix.separatingLeft_toBilin_iff {M : Matrix ι ι R₁} (b : Basis ι R₁ M₁) :
     (Matrix.toBilin b M).SeparatingLeft ↔ M.SeparatingLeft :=
   Matrix.separatingLeft_toLinearMap₂_iff b b
 
 
-theorem _root_.Matrix.SeparatingRight.toBilin' {M : Matrix ι ι R₂} (h : M.SeparatingRight) :
+theorem _root_.Matrix.SeparatingRight.toBilin' {M : Matrix ι ι R₁} (h : M.SeparatingRight) :
     M.toBilin'.SeparatingRight :=
   h.toLinearMap₂'
 
 @[simp]
-theorem _root_.Matrix.separatingRight_toBilin'_iff {M : Matrix ι ι R₂} :
+theorem _root_.Matrix.separatingRight_toBilin'_iff {M : Matrix ι ι R₁} :
     M.toBilin'.SeparatingRight ↔ M.SeparatingRight :=
   Matrix.separatingRight_toLinearMap₂'_iff
 
-theorem _root_.Matrix.SeparatingRight.toBilin {M : Matrix ι ι R₂} (h : M.SeparatingRight)
-    (b : Basis ι R₂ M₂) : (Matrix.toBilin b M).SeparatingRight :=
+theorem _root_.Matrix.SeparatingRight.toBilin {M : Matrix ι ι R₁} (h : M.SeparatingRight)
+    (b : Basis ι R₁ M₁) : (Matrix.toBilin b M).SeparatingRight :=
   h.toLinearMap₂ b b
 
 @[simp]
-theorem _root_.Matrix.separatingRight_toBilin_iff {M : Matrix ι ι R₂} (b : Basis ι R₂ M₂) :
+theorem _root_.Matrix.separatingRight_toBilin_iff {M : Matrix ι ι R₁} (b : Basis ι R₁ M₁) :
     (Matrix.toBilin b M).SeparatingRight ↔ M.SeparatingRight :=
   Matrix.separatingRight_toLinearMap₂_iff b b
 
@@ -437,56 +437,56 @@ left and right spaces are the same.
 -/
 
 @[simp]
-theorem nondegenerate_toMatrix'_iff {B : BilinForm R₂ (ι → R₂)} :
+theorem nondegenerate_toMatrix'_iff {B : BilinForm R₁ (ι → R₁)} :
     B.toMatrix'.Nondegenerate (m := ι) ↔ B.Nondegenerate :=
   LinearMap.nondegenerate_toMatrix₂'_iff
 
-theorem Nondegenerate.toMatrix' {B : BilinForm R₂ (ι → R₂)} (h : B.Nondegenerate) :
+theorem Nondegenerate.toMatrix' {B : BilinForm R₁ (ι → R₁)} (h : B.Nondegenerate) :
     B.toMatrix'.Nondegenerate :=
   h.toMatrix₂'
 
 @[simp]
-theorem nondegenerate_toMatrix_iff {B : BilinForm R₂ M₂} (b : Basis ι R₂ M₂) :
+theorem nondegenerate_toMatrix_iff {B : BilinForm R₁ M₁} (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).Nondegenerate ↔ B.Nondegenerate :=
   (Matrix.nondegenerate_toBilin_iff b).symm.trans <| (Matrix.toBilin_toMatrix b B).symm ▸ Iff.rfl
 
-theorem Nondegenerate.toMatrix {B : BilinForm R₂ M₂} (h : B.Nondegenerate) (b : Basis ι R₂ M₂) :
+theorem Nondegenerate.toMatrix {B : BilinForm R₁ M₁} (h : B.Nondegenerate) (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).Nondegenerate :=
   (nondegenerate_toMatrix_iff b).mpr h
 
 @[simp]
-theorem separatingLeft_toMatrix'_iff {B : BilinForm R₂ (ι → R₂)} :
+theorem separatingLeft_toMatrix'_iff {B : BilinForm R₁ (ι → R₁)} :
     B.toMatrix'.SeparatingLeft (m := ι) ↔ B.SeparatingLeft :=
   Matrix.separatingLeft_toBilin'_iff.symm.trans <| (Matrix.toBilin'_toMatrix' B).symm ▸ Iff.rfl
 
-theorem SeparatingLeft.toMatrix' {B : BilinForm R₂ (ι → R₂)} (h : B.SeparatingLeft) :
+theorem SeparatingLeft.toMatrix' {B : BilinForm R₁ (ι → R₁)} (h : B.SeparatingLeft) :
     B.toMatrix'.SeparatingLeft :=
   separatingLeft_toMatrix'_iff.mpr h
 
 @[simp]
-theorem separatingLeft_toMatrix_iff {B : BilinForm R₂ M₂} (b : Basis ι R₂ M₂) :
+theorem separatingLeft_toMatrix_iff {B : BilinForm R₁ M₁} (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).SeparatingLeft ↔ B.SeparatingLeft :=
   (Matrix.separatingLeft_toBilin_iff b).symm.trans <| (Matrix.toBilin_toMatrix b B).symm ▸ Iff.rfl
 
-theorem SeparatingLeft.toMatrix {B : BilinForm R₂ M₂} (h : B.SeparatingLeft) (b : Basis ι R₂ M₂) :
+theorem SeparatingLeft.toMatrix {B : BilinForm R₁ M₁} (h : B.SeparatingLeft) (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).SeparatingLeft :=
   (separatingLeft_toMatrix_iff b).mpr h
 
 @[simp]
-theorem separatingRight_toMatrix'_iff {B : BilinForm R₂ (ι → R₂)} :
+theorem separatingRight_toMatrix'_iff {B : BilinForm R₁ (ι → R₁)} :
     B.toMatrix'.SeparatingRight (m := ι) ↔ B.SeparatingRight :=
   Matrix.separatingRight_toBilin'_iff.symm.trans <| (Matrix.toBilin'_toMatrix' B).symm ▸ Iff.rfl
 
-theorem SeparatingRight.toMatrix' {B : BilinForm R₂ (ι → R₂)} (h : B.SeparatingRight) :
+theorem SeparatingRight.toMatrix' {B : BilinForm R₁ (ι → R₁)} (h : B.SeparatingRight) :
     B.toMatrix'.SeparatingRight :=
   separatingRight_toMatrix'_iff.mpr h
 
 @[simp]
-theorem separatingRight_toMatrix_iff {B : BilinForm R₂ M₂} (b : Basis ι R₂ M₂) :
+theorem separatingRight_toMatrix_iff {B : BilinForm R₁ M₁} (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).SeparatingRight ↔ B.SeparatingRight :=
   (Matrix.separatingRight_toBilin_iff b).symm.trans <| (Matrix.toBilin_toMatrix b B).symm ▸ Iff.rfl
 
-theorem SeparatingRight.toMatrix {B : BilinForm R₂ M₂} (h : B.SeparatingRight) (b : Basis ι R₂ M₂) :
+theorem SeparatingRight.toMatrix {B : BilinForm R₁ M₁} (h : B.SeparatingRight) (b : Basis ι R₁ M₁) :
     (BilinForm.toMatrix b B).SeparatingRight :=
   (separatingRight_toMatrix_iff b).mpr h
 

@@ -1073,9 +1073,9 @@ variable [CommRing R] [AddCommGroup M] [Module R M]
 theorem separatingLeft_of_anisotropic [Invertible (2 : R)] (Q : QuadraticMap R M R)
     (hB : Q.Anisotropic) :
     -- Porting note: added implicit argument
-    (QuadraticMap.associated' (N := R) Q).SeparatingLeft := fun x hx ↦ hB _ <| by
-  rw [← hx x]
-  exact (associated_eq_self_apply _ _ x).symm
+    (QuadraticMap.associated' (N := R) Q).SeparatingLeft :=
+  LinearMap.separatingLeft_iff_linear_nontrivial.mpr fun x hx ↦ hB _ <| by
+    simpa [associated_eq_self_apply] using congr($hx x)
 
 end Ring
 
@@ -1299,19 +1299,15 @@ namespace BilinForm
 
 open LinearMap (BilinMap)
 
-section Semiring
-
-variable [CommSemiring R] [AddCommMonoid M] [Module R M]
+variable [CommRing R] [AddCommGroup M] [Module R M]
 
 /--
 A bilinear form is separating left if the quadratic form it is associated with is anisotropic.
 -/
 theorem separatingLeft_of_anisotropic {B : BilinForm R M} (hB : B.toQuadraticMap.Anisotropic) :
-    B.SeparatingLeft := fun x hx => hB _ (hx x)
-
-end Semiring
-
-variable [CommRing R] [AddCommGroup M] [Module R M]
+    B.SeparatingLeft :=
+  LinearMap.separatingLeft_iff_linear_nontrivial.mpr fun x hx =>
+    hB _ (by simpa using congr($hx x))
 
 /-- There exists a non-null vector with respect to any symmetric, nonzero bilinear form `B`
 on a module `M` over a ring `R` with invertible `2`, i.e. there exists some

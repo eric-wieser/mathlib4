@@ -311,7 +311,7 @@ variable {M : Type*} [AddCommMonoid M] [Module R M] [Projective R M]
 
 /-- The identity pairing is right-separating. -/
 protected theorem SeparatingRight.id : SeparatingRight (.id : (M →ₗ[R] R) →ₗ[R] M →ₗ[R] R) :=
-  fun x ↦ (forall_dual_apply_eq_zero_iff R x).mp
+  separatingRight_iff_flip_injective.mpr (Module.eval_apply_injective R)
 
 alias id_separatingRight := SeparatingRight.id
 
@@ -711,10 +711,9 @@ theorem flip_quotDualCoannihilatorToDual_injective (W : Submodule R (Dual R M)) 
 
 open LinearMap in
 theorem quotDualCoannihilatorToDual_nondegenerate (W : Submodule R (Dual R M)) :
-    W.quotDualCoannihilatorToDual.Nondegenerate := by
-  rw [Nondegenerate, separatingLeft_iff_ker_eq_bot, separatingRight_iff_flip_ker_eq_bot]
-  simp_rw [ker_eq_bot]
-  exact ⟨W.quotDualCoannihilatorToDual_injective, W.flip_quotDualCoannihilatorToDual_injective⟩
+    W.quotDualCoannihilatorToDual.Nondegenerate :=
+  ⟨separatingLeft_iff_injective.mpr W.quotDualCoannihilatorToDual_injective,
+    separatingRight_iff_flip_injective.mpr W.flip_quotDualCoannihilatorToDual_injective⟩
 
 end Submodule
 
@@ -854,20 +853,22 @@ theorem dualPairing_nondegenerate (W : Subspace K V₁) : W.dualPairing.Nondegen
   constructor
   · rw [LinearMap.separatingLeft_iff_ker_eq_bot, dualPairing_eq]
     apply LinearEquiv.ker
-  · intro x h
+  · rw [LinearMap.separatingRight_iff_linear_flip_nontrivial]
+    intro x h
     rw [← forall_dual_apply_eq_zero_iff K x]
     intro φ
-    simpa only [Submodule.dualPairing_apply, dualLift_of_subtype] using
-      h (Submodule.Quotient.mk (W.dualLift φ))
+    simpa only [LinearMap.flip_apply, Submodule.dualPairing_apply, dualLift_of_subtype,
+      LinearMap.zero_apply] using congr($h (Submodule.Quotient.mk (W.dualLift φ)))
 
 theorem dualCopairing_nondegenerate (W : Subspace K V₁) : W.dualCopairing.Nondegenerate := by
   constructor
-  · rw [LinearMap.separatingLeft_iff_ker_eq_bot, dualCopairing_eq]
-    apply LinearEquiv.ker
-  · rintro ⟨x⟩
-    simp only [Quotient.quot_mk_eq_mk, dualCopairing_apply, Quotient.mk_eq_zero]
-    rw [← forall_mem_dualAnnihilator_apply_eq_zero_iff, SetLike.forall]
-    exact id
+  · rw [LinearMap.separatingLeft_iff_injective, dualCopairing_eq]
+    exact LinearEquiv.injective _
+  · rw [LinearMap.separatingRight_iff_linear_flip_nontrivial]
+    rintro ⟨x⟩ h
+    rw [Quotient.quot_mk_eq_mk, Quotient.mk_eq_zero,
+      ← forall_mem_dualAnnihilator_apply_eq_zero_iff]
+    exact fun φ hφ ↦ congr($h ⟨φ, hφ⟩)
 
 -- Argument from https://math.stackexchange.com/a/2423263/172988
 theorem dualAnnihilator_inf_eq (W W' : Subspace K V₁) :

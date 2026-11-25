@@ -143,7 +143,8 @@ variable (B : E →ₗ[𝕜] F →ₗ[𝕜] 𝕜)
 
 theorem polar_univ (h : SeparatingRight B) : B.polar Set.univ = {(0 : F)} := by
   rw [Set.eq_singleton_iff_unique_mem]
-  refine ⟨by simp only [zero_mem_polar], fun y hy => h _ fun x => ?_⟩
+  refine ⟨by simp only [zero_mem_polar], fun y hy => h _ 0 fun x => ?_⟩
+  rw [map_zero]
   refine norm_le_zero_iff.mp (le_of_forall_gt_imp_ge_of_dense fun ε hε => ?_)
   rcases NormedField.exists_norm_lt 𝕜 hε with ⟨c, hc, hcε⟩
   calc

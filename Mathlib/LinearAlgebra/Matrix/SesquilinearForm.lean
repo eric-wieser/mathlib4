@@ -656,7 +656,7 @@ namespace LinearMap
 
 open Matrix
 
-variable [CommRing R] [DecidableEq m] [Fintype m] [DecidableEq n] [Fintype n]
+variable [CommSemiring R] [DecidableEq m] [Fintype m] [DecidableEq n] [Fintype n]
   {M : Matrix m n R}
 
 section StandardBasis
@@ -684,13 +684,13 @@ theorem _root_.Matrix.Nondegenerate.toLinearMap₂' (h : M.Nondegenerate) :
 theorem _root_.Matrix.separatingLeft_toLinearMap₂'_iff :
     (toLinearMap₂' R M).SeparatingLeft (S₁ := R) (S₂ := R) ↔ M.SeparatingLeft := by
   refine ⟨fun h ↦ separatingLeft_def.mpr ?_, SeparatingLeft.toLinearMap₂'⟩
-  exact fun v hv => h v fun w => (M.toLinearMap₂'_apply' _ _).trans <| hv w
+  exact fun v₁ v₂ hv => h v₁ v₂ fun w => by simpa [toLinearMap₂'_apply'] using hv w
 
 @[simp]
 theorem _root_.Matrix.separatingRight_toLinearMap₂'_iff :
     (toLinearMap₂' R M).SeparatingRight (S₁ := R) (S₂ := R) ↔ M.SeparatingRight := by
   refine ⟨fun h ↦ separatingRight_def.mpr ?_, SeparatingRight.toLinearMap₂'⟩
-  exact fun v hv => h v fun w => (M.toLinearMap₂'_apply' _ _).trans <| hv w
+  exact fun w₁ w₂ hw => h w₁ w₂ fun v => by simpa [toLinearMap₂'_apply'] using hw v
 
 @[simp]
 theorem _root_.Matrix.nondegenerate_toLinearMap₂'_iff :
@@ -818,8 +818,7 @@ Some shorthands for combining the above with `Matrix.Nondegenerate.of_det_ne_zer
 case of a domain
 -/
 
-
-variable [IsDomain R] {M : Matrix n n R}
+variable {R : Type*} [CommRing R] [IsDomain R] {M : Matrix n n R}
 
 section DecidableEq
 variable [DecidableEq m]
