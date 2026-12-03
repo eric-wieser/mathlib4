@@ -91,6 +91,16 @@ lemma le : r ≤ p := by
   simp [← ENNReal.inv_le_inv, ← @inv_inv_add_inv p q r, inv_inv]
 
 include q in
+lemma ne_zero (hr : r ≠ 0) : p ≠ 0 :=
+  (pos_iff_ne_zero.mpr hr |>.trans_le (le p q r)).ne'
+
+lemma neZero_left {p q r : ℝ≥0∞} [HolderTriple p q r] [NeZero r] : NeZero p :=
+  ⟨ne_zero p q r (NeZero.ne r)⟩
+
+lemma neZero_right {p q r : ℝ≥0∞} [HolderTriple p q r] [NeZero r] : NeZero q :=
+  ⟨ne_zero q p r (NeZero.ne r)⟩
+
+include q in
 protected lemma inv_le_inv : p⁻¹ ≤ r⁻¹ := by
   simp [ENNReal.inv_le_inv, le p q r]
 

@@ -295,6 +295,61 @@ theorem prod_norm_eq_add (hp : 0 < p.toReal) (f : WithLp p (α × β)) :
 
 end Norm
 
+section NormLemmas
+
+theorem prod_norm_congr {p : ℝ≥0∞} {α₁ α₂ β₁ β₂ : Type*}
+    [Norm α₁] [Norm α₂] [Norm β₁] [Norm β₂]
+    {x : WithLp p (α₁ × β₁)} {y : WithLp p (α₂ × β₂)}
+    (h₁ : ‖x.fst‖ = ‖y.fst‖) (h₂ : ‖x.snd‖ = ‖y.snd‖) : ‖x‖ = ‖y‖ := by
+  rcases p.trichotomy with rfl | rfl | hp
+  · simp [prod_norm_eq_card, h₁, h₂]
+  · simp [prod_norm_eq_sup, h₁, h₂]
+  · simp [prod_norm_eq_add hp, h₁, h₂]
+
+@[simp]
+theorem prod_norm_toLp_norm {p : ℝ≥0∞} {α β : Type*}
+    [SeminormedAddGroup α] [SeminormedAddGroup β] (x : α × β) :
+    ‖toLp p (‖x.1‖, ‖x.2‖)‖ = ‖toLp p x‖ :=
+  prod_norm_congr (Real.norm_of_nonneg (norm_nonneg x.1)) (Real.norm_of_nonneg (norm_nonneg x.2))
+
+theorem prod_norm_nonneg {p : ℝ≥0∞} {α β : Type*}
+    [SeminormedAddGroup α] [SeminormedAddGroup β] (f : WithLp p (α × β)) : 0 ≤ ‖f‖ := by
+  rcases p.trichotomy with rfl | rfl | hp
+  · rw [prod_norm_eq_card]; positivity
+  · rw [prod_norm_eq_sup]; exact le_sup_of_le_left (norm_nonneg _)
+  · rw [prod_norm_eq_add hp]; positivity
+
+/-- Monotonicity of the `L^p` norm on products (`p ≠ 0`). -/
+theorem prod_norm_mono {p : ℝ≥0∞} [NeZero p] {α₁ α₂ β₁ β₂ : Type*}
+    [SeminormedAddGroup α₁] [SeminormedAddGroup α₂]
+    [SeminormedAddGroup β₁] [SeminormedAddGroup β₂]
+    {x : WithLp p (α₁ × β₁)} {y : WithLp p (α₂ × β₂)}
+    (h₁ : ‖x.fst‖ ≤ ‖y.fst‖) (h₂ : ‖x.snd‖ ≤ ‖y.snd‖) : ‖x‖ ≤ ‖y‖ := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · exact max_le_max h₁ h₂
+  · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (NeZero.ne p) hp_top
+    rw [prod_norm_eq_add hp_pos, prod_norm_eq_add hp_pos]
+    gcongr
+
+instance instProdNormSMulClass {p : ℝ≥0∞} [NeZero p] {𝕜 α β : Type*}
+    [SeminormedAddGroup 𝕜] [SeminormedAddGroup α] [SeminormedAddGroup β]
+    [SMul 𝕜 α] [SMul 𝕜 β] [NormSMulClass 𝕜 α] [NormSMulClass 𝕜 β] :
+    NormSMulClass 𝕜 (WithLp p (α × β)) where
+  norm_smul c f := by
+    rcases eq_or_ne p ∞ with rfl | hp_top
+    · rw [prod_norm_eq_sup, prod_norm_eq_sup]
+      change max ‖c • f.fst‖ ‖c • f.snd‖ = _
+      rw [norm_smul, norm_smul, ← mul_max_of_nonneg _ _ (norm_nonneg c)]
+    · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (NeZero.ne p) hp_top
+      rw [prod_norm_eq_add hp_pos, prod_norm_eq_add hp_pos]
+      change (‖c • f.fst‖ ^ p.toReal + ‖c • f.snd‖ ^ p.toReal) ^ (1 / p.toReal) = _
+      rw [norm_smul, norm_smul, Real.mul_rpow (by positivity) (by positivity),
+        Real.mul_rpow (by positivity) (by positivity), ← mul_add,
+        Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_mul (by positivity),
+        mul_one_div_cancel hp_pos.ne', Real.rpow_one]
+
+end NormLemmas
+
 end DistNorm
 
 section Aux
@@ -960,17 +1015,6 @@ def prodEquivₗᵢ : WithLp ∞ (α × β) ≃ₗᵢ[𝕜] α × β where
 
 end IsBoundedSMul
 
-instance instProdNormSMulClass [SeminormedRing 𝕜] [Module 𝕜 α] [Module 𝕜 β]
-    [NormSMulClass 𝕜 α] [NormSMulClass 𝕜 β] : NormSMulClass 𝕜 (WithLp p (α × β)) :=
-  .of_nnNorm_smul fun c f => by
-    rcases p.dichotomy with (rfl | hp)
-    · simp only [← prod_nnNorm_ofLp, WithLp.ofLp_smul, nnNorm_smul]
-    · have hp0 : 0 < p.toReal := zero_lt_one.trans_le hp
-      have hpt : p ≠ ⊤ := p.toReal_pos_iff_ne_top.mp hp0
-      rw [prod_nnNorm_eq_add hpt, prod_nnNorm_eq_add hpt, one_div, NNReal.rpow_inv_eq_iff hp0.ne',
-        NNReal.mul_rpow, ← NNReal.rpow_mul, inv_mul_cancel₀ hp0.ne', NNReal.rpow_one, mul_add,
-        ← NNReal.mul_rpow, ← NNReal.mul_rpow, smul_fst, smul_snd, nnNorm_smul, nnNorm_smul]
-
 section SeminormedAddCommGroup
 
 open ENNReal
@@ -1127,6 +1171,61 @@ abbrev normedAddCommGroupToProd [NormedAddCommGroup α] [NormedAddCommGroup β] 
     exact toLp_injective p (eq_of_dist_eq_zero h)
 
 end toProd
+
+section Holder
+
+/-- Monotonicity of the `L^p` `nnNorm` on products. -/
+theorem prod_nnNorm_mono {p : ℝ≥0∞} [Fact (1 ≤ p)] {α₁ α₂ β₁ β₂ : Type*}
+    [SeminormedAddCommGroup α₁] [SeminormedAddCommGroup α₂]
+    [SeminormedAddCommGroup β₁] [SeminormedAddCommGroup β₂]
+    {x : WithLp p (α₁ × β₁)} {y : WithLp p (α₂ × β₂)}
+    (h₁ : ‖x.fst‖₊ ≤ ‖y.fst‖₊) (h₂ : ‖x.snd‖₊ ≤ ‖y.snd‖₊) : ‖x‖₊ ≤ ‖y‖₊ :=
+  prod_norm_mono h₁ h₂
+
+/-- **Hölder's inequality** for multiplication in `WithLp` on products. -/
+theorem prod_norm_toLp_mul_le {p q r : ℝ≥0∞} [hpqr : p.HolderTriple q r] [NeZero r]
+    {α β : Type*} [NonUnitalSeminormedRing α] [NonUnitalSeminormedRing β] (x y : α × β) :
+    ‖toLp r (x * y)‖ ≤ ‖toLp p x‖ * ‖toLp q y‖ := by
+  have := hpqr.neZero_left
+  have := hpqr.neZero_right
+  have h_top {s : ℝ≥0∞} [NeZero s] (a b : α × β) :
+      ‖toLp s (‖a.1‖ * ‖b.1‖, ‖a.2‖ * ‖b.2‖)‖ ≤ ‖toLp ∞ a‖ * ‖toLp s b‖ :=
+    calc ‖toLp s (‖a.1‖ * ‖b.1‖, ‖a.2‖ * ‖b.2‖)‖
+      _ ≤ ‖‖a‖ • toLp s (‖b.1‖, ‖b.2‖)‖ := prod_norm_mono
+            (by simp only [toLp_fst, norm_mul, smul_fst, norm_smul, norm_norm]
+                exact mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _))
+            (by simp only [toLp_snd, norm_mul, smul_snd, norm_smul, norm_norm]
+                exact mul_le_mul_of_nonneg_right (le_max_right _ _) (norm_nonneg _))
+      _ = ‖toLp ∞ a‖ * ‖toLp s b‖ := by
+            rw [norm_smul, norm_norm, prod_norm_toLp, prod_norm_toLp_norm]
+  calc ‖toLp r (x * y)‖
+    _ ≤ ‖toLp r (‖x.1‖ * ‖y.1‖, ‖x.2‖ * ‖y.2‖)‖ :=
+        prod_norm_mono (by simpa [norm_mul] using norm_mul_le x.1 y.1)
+          (by simpa [norm_mul] using norm_mul_le x.2 y.2)
+    _ ≤ ‖toLp p x‖ * ‖toLp q y‖ := by
+        rcases eq_or_ne p ∞ with rfl | hp_top
+        · rw [ENNReal.HolderTriple.unique ∞ q r q]
+          exact h_top x y
+        · rcases eq_or_ne q ∞ with rfl | hq_top
+          · rw [ENNReal.HolderTriple.unique p ∞ r p, mul_comm ‖toLp p x‖, mul_comm ‖x.1‖,
+              mul_comm ‖x.2‖]
+            exact h_top y x
+          · have hp_pos := ENNReal.toReal_pos (NeZero.ne p) hp_top
+            have hq_pos := ENNReal.toReal_pos (NeZero.ne q) hq_top
+            have hpqr' := hpqr.toReal r hp_pos hq_pos
+            rw [prod_norm_eq_add hpqr'.pos', prod_norm_eq_add hp_pos, prod_norm_eq_add hq_pos]
+            simpa [Fintype.sum_bool] using NNReal.coe_le_coe.mpr <| NNReal.Lr_le_Lp_mul_Lq
+              Finset.univ (fun b : Bool ↦ if b then ‖x.1‖₊ else ‖x.2‖₊)
+              (fun b : Bool ↦ if b then ‖y.1‖₊ else ‖y.2‖₊) hpqr'
+
+/-- **Hölder's inequality** for multiplication in `WithLp` on products (`nnNorm` version). -/
+theorem prod_nnNorm_toLp_mul_le {p q r : ℝ≥0∞} [p.HolderTriple q r]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
+    {α β : Type*} [NonUnitalSeminormedRing α] [NonUnitalSeminormedRing β] (x y : α × β) :
+    ‖toLp r (x * y)‖₊ ≤ ‖toLp p x‖₊ * ‖toLp q y‖₊ :=
+  prod_norm_toLp_mul_le x y
+
+end Holder
 
 end WithLp
 
