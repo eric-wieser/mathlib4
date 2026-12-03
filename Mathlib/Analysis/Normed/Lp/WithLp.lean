@@ -308,4 +308,7 @@ theorem withLpCongr_trans (f : V ≃ₛₗ[σ] V') (g : V' ≃ₛₗ[τ] V'') :
 
 end LinearEquiv
 
+instance {p : ℝ≥0∞} [Fact (1 ≤ p)] : NeZero p :=
+  ⟨(zero_lt_one.trans_le Fact.out).ne'⟩
+
 end

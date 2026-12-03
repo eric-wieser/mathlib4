@@ -854,18 +854,18 @@ instance instIsBoundedSMul [SeminormedRing 𝕜] [∀ i, SeminormedAddCommGroup 
       gcongr
       apply nnNorm_smul_le
 
-instance instNormSMulClass [SeminormedRing 𝕜] [∀ i, SeminormedAddCommGroup (β i)]
-    [∀ i, Module 𝕜 (β i)] [∀ i, NormSMulClass 𝕜 (β i)] :
-    NormSMulClass 𝕜 (PiLp p β) :=
-  .of_nnNorm_smul fun c f => by
-    rcases p.dichotomy with (rfl | hp)
-    · rw [← nnNorm_ofLp, ← nnNorm_ofLp, WithLp.ofLp_smul, nnNorm_smul]
-    · have hp0 : 0 < p.toReal := zero_lt_one.trans_le hp
-      have hpt : p ≠ ⊤ := p.toReal_pos_iff_ne_top.mp hp0
-      rw [nnNorm_eq_sum hpt, nnNorm_eq_sum hpt, one_div, NNReal.rpow_inv_eq_iff hp0.ne',
-        NNReal.mul_rpow, ← NNReal.rpow_mul, inv_mul_cancel₀ hp0.ne', NNReal.rpow_one,
-        Finset.mul_sum]
-      simp_rw [← NNReal.mul_rpow, smul_apply, nnNorm_smul]
+instance instNormSMulClass {p : ℝ≥0∞} [NeZero p] [SeminormedRing 𝕜]
+    [∀ i, SeminormedAddCommGroup (β i)] [∀ i, Module 𝕜 (β i)] [∀ i, NormSMulClass 𝕜 (β i)] :
+    NormSMulClass 𝕜 (PiLp p β) where
+  norm_smul c f := by
+    rcases eq_or_ne p ∞ with rfl | hp_top
+    · simp [← norm_ofLp, norm_smul]
+    · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (NeZero.ne p) hp_top
+      rw [norm_eq_sum hp_pos, norm_eq_sum hp_pos]
+      simp_rw [smul_apply, norm_smul, Real.mul_rpow (norm_nonneg c) (norm_nonneg _),
+        ← Finset.mul_sum]
+      rw [Real.mul_rpow (by positivity) (Finset.sum_nonneg fun _ _ ↦ by positivity),
+        ← Real.rpow_mul (norm_nonneg c), mul_one_div_cancel hp_pos.ne', Real.rpow_one]
 
 /-- The product of finitely many normed spaces is a normed space, with the `L^p` norm. -/
 instance normedSpace [NormedField 𝕜] [∀ i, SeminormedAddCommGroup (β i)]
@@ -1353,5 +1353,116 @@ abbrev normedAddCommGroupToPi [∀ i, NormedAddCommGroup (α i)] :
     exact WithLp.toLp_injective p h
 
 end toPi
+
+section Holder
+
+variable [Fintype ι]
+
+/-- Monotonicity of the `L^p` norm on `PiLp` (`p ≠ 0`). -/
+theorem norm_mono {p : ℝ≥0∞} [NeZero p] {α β : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (α i)] [∀ i, SeminormedAddCommGroup (β i)]
+    {x : PiLp p α} {y : PiLp p β} (h : ∀ i, ‖x i‖ ≤ ‖y i‖) : ‖x‖ ≤ ‖y‖ := by
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · rw [← norm_ofLp, ← norm_ofLp]
+    exact (pi_norm_le_iff_of_nonneg (norm_nonneg _)).mpr fun i ↦ (h i).trans (norm_le_pi_norm _ i)
+  · have hp_pos : 0 < p.toReal := ENNReal.toReal_pos (NeZero.ne p) hp_top
+    rw [norm_eq_sum hp_pos, norm_eq_sum hp_pos]
+    exact Real.rpow_le_rpow (Finset.sum_nonneg fun _ _ ↦ by positivity)
+      (Finset.sum_le_sum fun i _ ↦ Real.rpow_le_rpow (norm_nonneg _) (h i) hp_pos.le)
+      (by positivity)
+
+/-- Monotonicity of the `L^p` `nnNorm` on `PiLp`. -/
+theorem nnNorm_mono {p : ℝ≥0∞} [Fact (1 ≤ p)] {α β : ι → Type*}
+    [∀ i, SeminormedAddCommGroup (α i)] [∀ i, SeminormedAddCommGroup (β i)]
+    {x : PiLp p α} {y : PiLp p β} (h : ∀ i, ‖x i‖₊ ≤ ‖y i‖₊) : ‖x‖₊ ≤ ‖y‖₊ :=
+  norm_mono h
+
+private theorem norm_toLp_mul_le_real {p q r : ℝ≥0∞} [hpqr : p.HolderTriple q r]
+    [NeZero r] (x y : ι → ℝ) : ‖toLp r (x * y)‖ ≤ ‖toLp p x‖ * ‖toLp q y‖ := by
+  have : NeZero p :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le p q r)).ne'⟩
+  have : NeZero q :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le q p r)).ne'⟩
+  have h_top {s : ℝ≥0∞} [NeZero s] (a b : ι → ℝ) : ‖toLp s (a * b)‖ ≤ ‖toLp ∞ a‖ * ‖toLp s b‖ :=
+    calc ‖toLp s (a * b)‖
+      _ ≤ ‖‖a‖ • toLp s b‖ := norm_mono fun i ↦ by
+            rw [toLp_apply, Pi.mul_apply, norm_mul, smul_apply, toLp_apply, norm_smul, norm_norm]
+            gcongr
+            exact norm_le_pi_norm a i
+      _ = ‖toLp ∞ a‖ * ‖toLp s b‖ := by rw [norm_smul, norm_norm, norm_toLp]
+  rcases eq_or_ne p ∞ with rfl | hp_top
+  · obtain rfl : q = r := (ENNReal.HolderTriple.unique ∞ q r q).symm
+    exact h_top x y
+  · rcases eq_or_ne q ∞ with rfl | hq_top
+    · obtain rfl : p = r := (ENNReal.HolderTriple.unique p ∞ r p).symm
+      rw [mul_comm x y, mul_comm ‖toLp p x‖]
+      exact h_top y x
+    · have hp_pos := ENNReal.toReal_pos (NeZero.ne p) hp_top
+      have hq_pos := ENNReal.toReal_pos (NeZero.ne q) hq_top
+      have hpqr' := hpqr.toReal r hp_pos hq_pos
+      rw [norm_eq_sum hpqr'.pos', norm_eq_sum hp_pos, norm_eq_sum hq_pos]
+      have := NNReal.coe_le_coe.mpr <|
+        NNReal.Lr_le_Lp_mul_Lq Finset.univ (‖x ·‖₊) (‖y ·‖₊) hpqr'
+      simpa using this
+
+/-- **Hölder's inequality** for multiplication in `PiLp`. -/
+theorem norm_toLp_mul_le {p q r : ℝ≥0∞} [hpqr : p.HolderTriple q r] [NeZero r]
+    {α : ι → Type*} [∀ i, NonUnitalSeminormedRing (α i)] (x y : ∀ i, α i) :
+    ‖toLp r (x * y)‖ ≤ ‖toLp p x‖ * ‖toLp q y‖ := by
+  have : NeZero p :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le p q r)).ne'⟩
+  have : NeZero q :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le q p r)).ne'⟩
+  calc ‖toLp r (x * y)‖
+    _ ≤ ‖toLp r ((‖x ·‖) * (‖y ·‖))‖ :=
+        norm_mono fun i ↦ by simpa [norm_mul] using norm_mul_le (x i) (y i)
+    _ ≤ ‖toLp p (‖x ·‖)‖ * ‖toLp q (‖y ·‖)‖ := norm_toLp_mul_le_real _ _
+    _ = ‖toLp p x‖ * ‖toLp q y‖ := by
+        congr 1 <;> exact le_antisymm (norm_mono fun _ ↦ by simp) (norm_mono fun _ ↦ by simp)
+
+/-- **Hölder's inequality** for multiplication in `PiLp` (`nnNorm` version). -/
+theorem nnNorm_toLp_mul_le {p q r : ℝ≥0∞} [p.HolderTriple q r]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
+    {α : ι → Type*} [∀ i, NonUnitalSeminormedRing (α i)] (x y : ∀ i, α i) :
+    ‖toLp r (x * y)‖₊ ≤ ‖toLp p x‖₊ * ‖toLp q y‖₊ :=
+  norm_toLp_mul_le x y
+
+/-- Comparing `L^r` and `L^q` norms on `PiLp` via the `L^0` norm (support cardinality), for a
+Hölder triple `p⁻¹ + q⁻¹ = r⁻¹`. -/
+theorem norm_toLp_le_rpow_norm_toLp_zero_mul {p q r : ℝ≥0∞} [hpqr : p.HolderTriple q r]
+    [NeZero r] {α : ι → Type*} [∀ i, SeminormedAddCommGroup (α i)] (x : ∀ i, α i) :
+    ‖toLp r x‖ ≤ ‖toLp 0 x‖ ^ p.toReal⁻¹ * ‖toLp q x‖ := by
+  classical
+  have : NeZero p :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le p q r)).ne'⟩
+  have : NeZero q :=
+    ⟨(pos_iff_ne_zero.mpr (NeZero.ne r) |>.trans_le (ENNReal.HolderTriple.le q p r)).ne'⟩
+  let u : ι → ℝ := fun i ↦ if ‖x i‖ = 0 then 0 else 1
+  have hu : ‖toLp p u‖ ≤ ‖toLp 0 x‖ ^ p.toReal⁻¹ := by
+    rcases eq_or_ne p ∞ with rfl | hp_top
+    · rw [norm_toLp, ENNReal.toReal_top, _root_.inv_zero, Real.rpow_zero]
+      exact (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun i ↦ by dsimp [u]; split_ifs <;> simp
+    · have hp_pos := ENNReal.toReal_pos (NeZero.ne p) hp_top
+      rw [norm_eq_sum hp_pos, norm_eq_card, one_div]
+      refine le_of_eq <| congrArg (· ^ p.toReal⁻¹) ?_
+      have (i : ι) : ‖u i‖ ^ p.toReal = if ‖x i‖ ≠ 0 then 1 else 0 := by
+        dsimp [u]; split_ifs <;> simp_all [Real.zero_rpow hp_pos.ne']
+      simp_rw [this]
+      rw [Finset.sum_boole]
+      congr 2; ext; simp
+  have hq_nonneg : 0 ≤ ‖toLp q x‖ := by
+    rcases eq_or_ne q ∞ with rfl | hq_top
+    · rw [norm_toLp]; exact norm_nonneg _
+    · rw [norm_eq_sum (ENNReal.toReal_pos (NeZero.ne q) hq_top)]
+      exact Real.rpow_nonneg (Finset.sum_nonneg fun _ _ ↦ by positivity) _
+  calc ‖toLp r x‖
+    _ ≤ ‖toLp r (u * (‖x ·‖))‖ :=
+        norm_mono fun i ↦ by dsimp [u]; split_ifs with hi <;> simp [hi]
+    _ ≤ ‖toLp p u‖ * ‖toLp q (‖x ·‖)‖ := norm_toLp_mul_le _ _
+    _ = ‖toLp p u‖ * ‖toLp q x‖ := by
+        congr 1; exact le_antisymm (norm_mono fun _ ↦ by simp) (norm_mono fun _ ↦ by simp)
+    _ ≤ ‖toLp 0 x‖ ^ p.toReal⁻¹ * ‖toLp q x‖ := mul_le_mul_of_nonneg_right hu hq_nonneg
+
+end Holder
 
 end PiLp
